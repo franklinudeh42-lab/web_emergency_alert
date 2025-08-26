@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Admin – Campus Emergency Alerts</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="bg">
+    <header class="topbar">
+      <h1>Security Admin Dashboard</h1>
+      <nav>
+        <a href="student.html" class="link">Student View</a>
+        <button class="btn" onclick="logout()">Logout</button>
+      </nav>
+    </header>
+
+    <main class="wrap">
+      <section class="card">
+        <h2>Broadcast Emergency Alert</h2>
+        <form id="alertForm" class="grid">
+          <label
+            >Severity
+            <select id="severity" required>
+              <option value="info">Info</option>
+              <option value="warning">Warning</option>
+              <option value="critical">Critical</option>
+            </select>
+          </label>
+
+          <label
+            >Category
+            <select id="category" required>
+              <option>Fire Outbreak</option>
+              <option>Medical Emergency</option>
+              <option>Security Threat</option>
+              <option>Natural Disaster</option>
+              <option>General Advisory</option>
+            </select>
+          </label>
+
+          <label
+            >Location / Area
+            <input
+              id="location"
+              placeholder="e.g., Hostel A, Faculty of Science"
+            />
+          </label>
+
+          <label
+            >Message
+            <textarea
+              id="message"
+              rows="4"
+              placeholder="Enter clear instructions (e.g., evacuate via nearest exit)…"
+              required
+            ></textarea>
+          </label>
+
+          <div class="row">
+            <label class="switch">
+              <input type="checkbox" id="requireAck" />
+              <span></span> Require acknowledgment from recipients
+            </label>
+            <button type="submit" class="btn primary">Send Alert</button>
+          </div>
+        </form>
+        <p class="muted small">
+          This prototype sends alerts to all users saved in the browser (local
+          demo). In production, this would call your backend API and SMS/Email
+          providers.
+        </p>
+      </section>
+
+      <section class="card">
+        <h2>Recent Alerts</h2>
+        <div id="alertList" class="list"></div>
+      </section>
+
+      <section class="card">
+        <h2>Incoming Incident Reports</h2>
+        <div id="reportList" class="list"></div>
+      </section>
+    </main>
+
+    <footer class="footer">© Campus Emergency Alerts</footer>
+
+    <script src="app.js"></script>
+    <script>
+      guardRole("security");
+
+      renderAlerts();
+      renderReports();
+
+      document.getElementById("alertForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const alert = {
+          id: crypto.randomUUID(),
+          severity: document.getElementById("severity").value,
+          category: document.getElementById("category").value,
+          location: document.getElementById("location").value.trim(),
+          message: document.getElementById("message").value.trim(),
+          requireAck: document.getElementById("requireAck").checked,
+          ts: Date.now(),
+          createdBy: getCurrentUser()?.email || "admin",
+        };
+        if (!alert.message) {
+          toast("Message is required", "error");
+          return;
+        }
+
+        saveAlert(alert);
+        broadcast("new-alert", alert);
+        toast("Alert sent to campus");
+
+        document.getElementById("alertForm").reset();
+        renderAlerts();
+      });
+
+      // Live updates from other tabs (e.g., student sending report)
+      listen((type, payload) => {
+        if (type === "new-report") renderReports();
+        if (type === "ack-changed") renderAlerts();
+      });
+    </script>
+  </body>
+</html>

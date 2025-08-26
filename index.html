@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Campus Emergency Alert System</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f2f6fa;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+    }
+    .container {
+      width: 350px;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0px 4px 10px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    h2 {
+      margin-bottom: 20px;
+      color: #333;
+    }
+    input, select, button {
+      width: 90%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    #dashboard {
+      display: none;
+    }
+    .alert-box {
+      margin-top: 20px;
+      padding: 10px;
+      background: red;
+      color: white;
+      border-radius: 5px;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container" id="signup">
+  <h2>Sign Up</h2>
+  <input type="text" id="signupName" placeholder="Full Name" required>
+  <input type="email" id="signupEmail" placeholder="Email" required>
+  <input type="password" id="signupPassword" placeholder="Password" required>
+     <!-- Security ID (only required when role = Security) -->
+<input
+  type="text"
+  id="signupSecurityId"
+  placeholder="Security ID Number"
+  style="display:none;"
+  inputmode="numeric"
+  autocomplete="off"/>
+  <select id="signupRole">
+    <option value="Student">Student</option>
+    <option value="Staff">Staff</option>
+    <option value="Security">Security</option>
+  </select>
+  <button onclick="signup()">Sign Up</button>
+  <p>Already have an account? <a href="#" onclick="showLogin()">Login</a></p>
+</div>
+
+<div class="container" id="login" style="display:none;">
+  <h2>Login</h2>
+  <input type="email" id="loginEmail" placeholder="Email" required>
+  <input type="password" id="loginPassword" placeholder="Password" required>
+  <button onclick="login()">Login</button>
+  <p>Don't have an account? <a href="#" onclick="showSignup()">Sign Up</a></p>
+</div>
+
+<div class="container" id="dashboard">
+  <h2>Campus Security Dashboard</h2>
+  <p>Welcome, <span id="userName"></span> (<span id="userRole"></span>)</p>
+  <button onclick="sendAlert()">🚨 Send Emergency Alert</button>
+  <!-- Logout Button -->
+<button onclick="logout()" style="margin-top: 20px; padding: 10px; background-color: #f44336; color: white; border: none; cursor: pointer; border-radius: 5px;">
+  Logout
+</button>
+
+<script>
+  function logout() {
+    // Clear saved session (if you later use localStorage/sessionStorage)
+    // localStorage.clear(); // optional if you save login info there
+
+    // Redirect back to login page
+    window.location.href = "index.html"; 
+  }
+</script>
+
+  <div class="alert-box" id="alertBox">
+    🚨 Emergency Alert Sent! Campus Security has been notified.
+  </div>
+</div>
+
+<script>
+  // Save user data in localStorage (simulation)
+  function signup() {
+    let name = document.getElementById("signupName").value;
+    let email = document.getElementById("signupEmail").value;
+    let password = document.getElementById("signupPassword").value;
+    let role = document.getElementById("signupRole").value;
+
+    if(name && email && password) {
+      localStorage.setItem("user", JSON.stringify({name, email, password, role}));
+      alert("Signup successful! Please login.");
+      showLogin();
+    } else {
+      alert("Please fill all fields!");
+    }
+  }
+
+  function login() {
+    let email = document.getElementById("loginEmail").value;
+    let password = document.getElementById("loginPassword").value;
+    let user = JSON.parse(localStorage.getItem("user"));
+
+    if(user && user.email === email && user.password === password) {
+      document.getElementById("login").style.display = "none";
+      document.getElementById("dashboard").style.display = "block";
+      document.getElementById("userName").innerText = user.name;
+      document.getElementById("userRole").innerText = user.role;
+    } else {
+      alert("Invalid email or password!");
+    }
+  }
+
+  function sendAlert() {
+    let alertBox = document.getElementById("alertBox");
+    alertBox.style.display = "block";
+    setTimeout(() => {
+      alertBox.style.display = "none";
+    }, 5000);
+  }
+
+  function showLogin() {
+    document.getElementById("signup").style.display = "none";
+    document.getElementById("login").style.display = "block";
+  }
+
+  function signup() {
+  const name = document.getElementById("signupName").value.trim();
+  const email = document.getElementById("signupEmail").value.trim().toLowerCase();
+  const password = document.getElementById("signupPassword").value;
+  const role = document.getElementById("signupRole").value;
+  const securityId = (document.getElementById("signupSecurityId")?.value || "").trim();
+
+  if (!name || !email || !password || !role) {
+    alert("Please fill all required fields.");
+    return;
+  }
+
+  // Only Security must provide the correct Security ID
+  if (role === "Security") {
+    if (!securityId) {
+      alert("Please enter your Security ID Number.");
+      return;
+    }
+    if (securityId !== "22224444") {
+      alert("Invalid Security ID Number. Contact Admin.");
+      return;
+    }
+  }
+
+  // Save user (demo: localStorage)
+  localStorage.setItem("user", JSON.stringify({ name, email, password, role, securityId: role === "Security" ? securityId : null }));
+
+  alert("Signup successful! Please login.");
+  // show login view (your existing function)
+  showLogin();
+}
+
+  // Toggle Security ID field based on selected role
+const roleEl = document.getElementById('signupRole');
+const secIdEl = document.getElementById('signupSecurityId');
+
+roleEl.addEventListener('change', () => {
+  if (roleEl.value === 'Security') {
+    secIdEl.style.display = 'block';
+  } else {
+    secIdEl.style.display = 'none';
+    secIdEl.value = '';
+  }
+});
+
+
+</script>
+
+
+</body>
+</html>

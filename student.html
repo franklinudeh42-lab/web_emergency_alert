@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Student Portal – Campus Emergency Alerts</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="bg">
+  <header class="topbar">
+    <h1>Student / Staff Portal</h1>
+    <nav>
+      <a href="admin.html" class="link">Admin View</a>
+      <button class="btn" onclick="logout()">Logout</button>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="card">
+      <h2>My Alerts</h2>
+      <div class="row">
+        <button class="btn" onclick="enableNotifications()">Enable Browser Notifications</button>
+        <span class="muted small">Optional. Works over HTTPS in production; here it falls back to in-page banners.</span>
+      </div>
+      <div id="studentAlertList" class="list"></div>
+    </section>
+
+    <section class="card">
+      <h2>Report an Incident</h2>
+      <form id="reportForm" class="grid">
+        <label>Category
+          <select id="reportCategory" required>
+            <option>Fire Outbreak</option>
+            <option>Medical Emergency</option>
+            <option>Security Threat</option>
+            <option>Accident</option>
+            <option>Other</option>
+          </select>
+        </label>
+        <label>Location
+          <input id="reportLocation" placeholder="e.g., Library, Gate 2" required />
+        </label>
+        <label>Details
+          <textarea id="reportDetails" rows="3" placeholder="Describe what you see…" required></textarea>
+        </label>
+        <button class="btn primary" type="submit">Send Report</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="footer">© Campus Emergency Alerts</footer>
+
+  <script src="app.js"></script>
+  <script>
+    guardRole('student');
+
+    renderStudentAlerts();
+
+    document.getElementById('reportForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const report = {
+        id: crypto.randomUUID(),
+        userEmail: getCurrentUser()?.email,
+        category: document.getElementById('reportCategory').value,
+        location: document.getElementById('reportLocation').value.trim(),
+        details: document.getElementById('reportDetails').value.trim(),
+        status: 'new',
+        ts: Date.now()
+      };
+      if (!report.location || !report.details) { toast('All fields are required', 'error'); return; }
+
+      saveReport(report);
+      broadcast('new-report', report);
+      toast('Report sent to security. Stay safe.');
+
+      document.getElementById('reportForm').reset();
+    });
+
+    // Live: receive new alerts pushed by admin tab
+    listen((type, payload) => {
+      if (type === 'new-alert') {
+        notifyInPage(payload);
+        renderStudentAlerts();
+        tryBrowserNotify(payload);
+      }
+    });
+  </script>
+</body>
+</html>
